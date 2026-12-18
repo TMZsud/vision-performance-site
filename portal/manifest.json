@@ -1,0 +1,8 @@
+{
+  "name": "Vision Performance — Coach Command Centre",
+  "short_name": "Vision Performance",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0c10",
+  "theme_color": "#e62438"
+}

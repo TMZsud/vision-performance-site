@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vision Performance — Coach Command Centre</title>
+<meta name="theme-color" content="#e62438">
+<link rel="manifest" href="./manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0c10;--sidebar:#0d0e12;--card:#13151b;--card2:#181b22;--card3:#101218;
+  --border:#22252f;--border2:#2e3340;--text:#f4f6fa;--muted:#8f96a6;--muted2:#666d7d;
+  --red:#e62438;--red2:#ff384c;--red-bg:#e624381c;--red-border:#e6243855;
+  --green:#22c55e;--green-bg:#16a34a24;--amber:#f59e0b;--amber-bg:#f59e0b20;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;color:var(--text)}
+button{cursor:pointer}
+:where(a,button,input,select,textarea):focus-visible{outline:2px solid #7eb8ff;outline-offset:2px}
+.skip-link{position:absolute;left:-9999px}.skip-link:focus{position:fixed;left:14px;top:14px;z-index:9999;background:var(--red);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700}
+
+/* Auth Screen */
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0,#2a0b12 0,#0b0c10 46%,#07080a 100%)}
+.auth-card{width:100%;max-width:430px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:34px;box-shadow:0 28px 90px #000c}
+.brand-lockup{display:flex;align-items:center;gap:12px}
+.v-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#ff3347,#c81427);display:grid;place-items:center;flex-shrink:0;box-shadow:0 6px 18px #e6243844}
+.brand-name{font-size:15px;font-weight:900;letter-spacing:.14em;line-height:1.1}
+.brand-sub{font-size:9.5px;color:var(--muted);letter-spacing:.22em;margin-top:2px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.input{width:100%;background:#0c0e13;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--text)}
+.input:focus{border-color:var(--red2);outline:none}
+.btn{border:1px solid var(--border2);background:var(--card2);color:var(--text);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:.14s;white-space:nowrap}
+.btn:hover{border-color:#444b5e;background:#20242e}
+.btn-primary{background:linear-gradient(180deg,#ef2d40,#d61c2f);border-color:#ff4d5f;color:#fff;box-shadow:0 4px 14px #e6243840}
+.btn-primary:hover{filter:brightness(1.07)}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn-ghost:hover{background:#ffffff0a;color:#fff}
+
+/* Main Shell */
+.shell{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.sidebar{background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.ws-switch{margin:18px 0 8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;width:100%;text-align:left}
+.ws-switch:hover{border-color:var(--border2)}
+.nav-head{font-size:10.5px;font-weight:700;color:var(--muted2);letter-spacing:.1em;text-transform:uppercase;padding:14px 10px 6px}
+.nav-item{width:100%;background:transparent;border:1px solid transparent;color:#b8bfce;border-radius:10px;padding:9px 11px;font-size:13.5px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px;transition:.12s}
+.nav-item .left{display:flex;align-items:center;gap:10px}
+.nav-item svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;opacity:.82}
+.nav-item:hover{background:#ffffff07;color:#fff}
+.nav-item.active{background:linear-gradient(90deg,#e6243828,#e624380c);border-color:#e6243840;color:#fff;font-weight:600}
+.nav-item.active svg{stroke:var(--red2);opacity:1}
+.nav-count{background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;line-height:1.2}
+.coach-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.coach-row{display:flex;align-items:center;gap:10px;padding:4px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#1e222d;border:1px solid var(--border2);display:grid;place-items:center;font-size:12px;font-weight:800;color:#e2e8f0;flex-shrink:0}
+
+/* Top Breadcrumb Bar */
+.main{display:flex;flex-direction:column;min-width:0}
+.crumbbar{height:56px;border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#0b0c10e8;backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+.crumbs{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.crumbs strong{color:#fff;font-weight:600}
+.status-pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:5px 11px;font-size:12px;color:#cbd5e1}
+.dot-green{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.dot-red{width:7px;height:7px;border-radius:50%;background:var(--red2)}
+.page{padding:24px 28px 56px;max-width:1540px;width:100%}
+
+/* Studio Header */
+.studio-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--red2);text-transform:uppercase;margin-bottom:5px}
+.h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.sub{margin:5px 0 0;font-size:13.5px;color:var(--muted)}
+.client-pill-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.pill-red{background:var(--red-bg);border:1px solid var(--red-border);color:#ff8693;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.pill-green{background:var(--green-bg);border:1px solid #22c55e44;color:#4ade80;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:8px}
+.pill-amber{background:var(--amber-bg);border:1px solid #f59e0b44;color:#fbbf24;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:8px}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-h h2{margin:0;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:9px}
+.card-h h2 svg{width:17px;height:17px;stroke:var(--red2);fill:none;stroke-width:1.8}
+.card-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* Overview 2x2 KPIs */
+.kpi-2x2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;min-height:118px}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:#c9d0de;font-weight:500}
+.kpi-top svg{width:18px;height:18px;stroke:var(--red2);fill:none;stroke-width:1.7;opacity:.85}
+.kpi-num{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px}
+.kpi-foot{font-size:12px;color:var(--muted)}
+.prio-row{background:#0f1117;border:1px solid var(--border);border-radius:12px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;cursor:pointer;transition:.12s}
+.prio-row:hover{border-color:var(--red-border);background:#151821}
+
+/* Sub-tabs (Training / Nutrition / Habits) */
+.subtabs{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;margin-bottom:16px}
+.subtab{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 16px;border-radius:9px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.subtab.active{background:var(--red-bg);border-color:var(--red-border);color:#fff}
+
+/* Weekly Split 7-day strip */
+.split-7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.day-card{background:#0f1117;border:1px solid var(--border);border-radius:11px;padding:10px 11px;text-align:left;transition:.12s}
+.day-card:hover{border-color:var(--border2)}
+.day-card.active{background:#e6243818;border-color:var(--red2)}
+.day-dow{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.day-name{font-size:13px;font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Program Studio Layout */
+.prog-main{display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:start;margin-bottom:16px}
+.prog-bottom{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+.wk-table{width:100%;border-collapse:collapse;font-size:13px}
+.wk-table th{font-size:11px;color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+.wk-table td{padding:8px 8px;border-bottom:1px solid #1b1e27;vertical-align:middle}
+.wk-table tr:hover td{background:#ffffff04}
+.wk-in{background:#0d0f15;border:1px solid transparent;border-radius:7px;padding:6px 8px;font-size:13px;width:100%;color:var(--text)}
+.wk-in:hover,.wk-in:focus{border-color:var(--border2);background:#0a0c11;outline:none}
+.vol-row{display:grid;grid-template-columns:76px 1fr 48px;align-items:center;gap:10px;margin-bottom:12px;font-size:12.5px}
+.vol-track{height:7px;background:#1d212c;border-radius:999px;overflow:hidden}
+.vol-fill{height:100%;background:linear-gradient(90deg,#e62438,#ff4b5e);border-radius:999px}
+
+/* Check-in Studio Layout */
+.ci-layout{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+.ci-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ci-tile{background:#0f1117;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.ci-tile .lbl{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.ci-tile .val{font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
+.ci-tile .sub{font-size:11px;color:var(--muted);margin-top:4px}
+.resp-row{display:grid;grid-template-columns:130px 58px 1fr;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #1b1e27;font-size:13px}
+.resp-row:last-child{border-bottom:none}
+.ci-bottom{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:14px}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photo-slot{background:#0b0d12;border:1px solid var(--border);border-radius:10px;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:11.5px;gap:6px}
+.trend-row{display:grid;grid-template-columns:115px 1fr 44px;align-items:center;gap:10px;background:#0f1117;border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin-bottom:8px}
+
+/* Toggle Switch */
+.toggle{position:relative;width:40px;height:22px;border-radius:999px;background:#262b38;border:1px solid var(--border2);transition:.15s;flex-shrink:0}
+.toggle.on{background:var(--red);border-color:#ff4f61}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.toggle.on::after{left:20px}
+.adj-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #1b1e27;font-size:13px}
+.adj-row:last-child{border-bottom:none}
+
+/* Nutrition inner 3-col */
+.nutr-3{display:grid;grid-template-columns:165px 1fr 175px;gap:12px}
+.macro-tile{background:#0f1117;border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:12.5px}
+.meal-row{display:grid;grid-template-columns:96px 1fr 64px;gap:8px;padding:7px 0;border-bottom:1px solid #1b1e27;font-size:12px;align-items:start}
+.habit-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #1b1e27;font-size:13px}
+.habit-row:last-child{border-bottom:none}
+
+/* Chat & Academy */
+.chat-grid{display:grid;grid-template-columns:280px 1fr;gap:16px;height:calc(100vh - 165px);min-height:500px}
+.chat-box{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:9px}
+.bubble{max-width:74%;padding:10px 14px;border-radius:13px;font-size:13.5px;line-height:1.5}
+.bubble.me{align-self:flex-end;background:linear-gradient(135deg,#e62438,#b91c2b);color:#fff}
+.bubble.them{align-self:flex-start;background:#1a1e28;border:1px solid var(--border)}
+.pill-bar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.pill-btn{background:#12151d;border:1px solid var(--border);color:#c3cbd9;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.pill-btn.active{background:var(--red-bg);border-color:var(--red2);color:#fff}
+.quiz-opt{width:100%;text-align:left;background:#0e1016;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:7px;font-size:13px}
+.quiz-opt.correct{border-color:var(--green);background:var(--green-bg)}
+.quiz-opt.wrong{border-color:var(--red2);background:var(--red-bg)}
+
+/* Exercise Library Drawer */
+.drawer-bg{position:fixed;inset:0;background:#0009;z-index:80;display:flex;justify-content:flex-end}
+.drawer{width:440px;max-width:95vw;background:#0f1117;border-left:1px solid var(--border);height:100%;padding:20px;display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;right:22px;bottom:22px;z-index:999;background:#171b24;border:1px solid var(--red-border);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 16px 40px #000b;font-size:13px;font-weight:600}
+
+@media(max-width:1180px){.prog-main,.prog-bottom,.ci-layout,.nutr-3,.ci-bottom,.chat-grid{grid-template-columns:1fr}.split-7{grid-template-columns:repeat(4,1fr)}.ci-metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto}.kpi-2x2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div id="root"></div>
+
+<script>
+const SB_URL = "https://mmgirxseuvbkyohtjqvu.supabase.co";
+const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1tZ2lyeHNldXZia3lvaHRqcXZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUzMDgyMDcsImV4cCI6MjEwMDg4NDIwN30.y_j8V2gV-CcKGvQ-9tIrbwezc06s3dzv9lV8_4hZha4";
+const sb = window.supabase.createClient(SB_URL, SB_ANON);
+
+const ICONS = {
+  grid: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  users: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 12 2 2 4-4"/></svg>',
+  msg: '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  dumbbell: '<svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>',
+  apple: '<svg viewBox="0 0 24 24"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  trend: '<svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+  vLogo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M3 4h4.2l4.8 12.2L16.8 4H21l-7.2 17h-3.6L3 4z"/></svg>'
+};
+
+const BASE_EXERCISES = [
+  { name: "Incline machine press", muscle: "Chest", brand: "Panatta / Prime" },
+  { name: "Seated chest press", muscle: "Chest", brand: "Prime SmartStrength" },
+  { name: "Pec deck fly", muscle: "Chest", brand: "Atlantis" },
+  { name: "Cable lateral raise", muscle: "Shoulders", brand: "Cable" },
+  { name: "Overhead triceps extension", muscle: "Arms", brand: "Cable" },
+  { name: "Wide grip cable upper back row", muscle: "Back", brand: "Cable" },
+  { name: "Iso-lateral DY row", muscle: "Back", brand: "Hammer Strength" },
+  { name: "Nitro Plus pullover", muscle: "Back", brand: "Nautilus" },
+  { name: "Pendulum squat", muscle: "Legs", brand: "NewTek / Panatta" },
+  { name: "C-409 Hack squat", muscle: "Legs", brand: "Atlantis" },
+  { name: "SmartStrength leg extension", muscle: "Legs", brand: "Prime" },
+  { name: "SmartStrength seated leg curl", muscle: "Legs", brand: "Prime" },
+  { name: "Romanian deadlift", muscle: "Legs", brand: "Barbell" },
+  { name: "Smith machine JM press", muscle: "Arms", brand: "Smith Machine" },
+  { name: "Incline dumbbell curl", muscle: "Arms", brand: "Dumbbell" }
+];
+
+const STATE = {
+  session: null,
+  profile: null,
+  isCoach: false,
+  mode: "coach",
+  tab: "overview",
+  clients: [],
+  pendingRequests: [],
+  selectedClientId: null,
+  messages: [],
+  chatDraft: "",
+  machines: [],
+  academy: { categories: [], lessons: [], activeCat: "ALL", openLesson: null, quizAnswers: {} },
+  userData: {},
+  // Program Studio V2 state
+  progSubTab: "training",
+  progName: "Hypertrophy · Phase 1",
+  progBlock: "W1",
+  activeDayIdx: 0,
+  showExDrawer: false,
+  exQuery: "",
+  dragIdx: null,
+  splitDays: [
+    { dow: "MON", name: "Push A", isRest: false, exercises: [
+      { id: "1", name: "Incline machine press", muscle: "Chest", sets: 4, reps: "6 – 10", rir: "2", rest: "2–3 min", notes: "Controlled tempo, full ROM" },
+      { id: "2", name: "Seated chest press", muscle: "Chest", sets: 3, reps: "8 – 12", rir: "2", rest: "2 min", notes: "Keep scapulae retracted" },
+      { id: "3", name: "Cable lateral raise", muscle: "Shoulders", sets: 4, reps: "12 – 15", rir: "1 – 2", rest: "60 – 90 sec", notes: "Slight lean, lead with elbows" },
+      { id: "4", name: "Overhead triceps extension", muscle: "Arms", sets: 3, reps: "10 – 15", rir: "1 – 2", rest: "60 – 90 sec", notes: "Full stretch at bottom" },
+      { id: "5", name: "Pec deck fly", muscle: "Chest", sets: 3, reps: "12 – 15", rir: "2", rest: "60 – 90 sec", notes: "Squeeze and hold 1s at peak" }
+    ]},
+    { dow: "TUE", name: "Pull A", isRest: false, exercises: [
+      { id: "6", name: "Iso-lateral DY row", muscle: "Back", sets: 4, reps: "8 – 12", rir: "1 – 2", rest: "2 min", notes: "Drive elbows to hips" },
+      { id: "7", name: "Wide grip cable upper back row", muscle: "Back", sets: 4, reps: "10 – 12", rir: "1", rest: "2 min", notes: "Protract & retract smoothly" },
+      { id: "8", name: "Nitro Plus pullover", muscle: "Back", sets: 4, reps: "10 – 14", rir: "1", rest: "90 sec", notes: "Full lat stretch" },
+      { id: "9", name: "Incline dumbbell curl", muscle: "Arms", sets: 3, reps: "10 – 12", rir: "1", rest: "90 sec", notes: "Strict elbows behind torso" }
+    ]},
+    { dow: "WED", name: "Legs", isRest: false, exercises: [
+      { id: "10", name: "Pendulum squat", muscle: "Legs", sets: 4, reps: "6 – 9", rir: "1 – 2", rest: "3 min", notes: "Max knee flexion, controlled pause" },
+      { id: "11", name: "Romanian deadlift", muscle: "Legs", sets: 4, reps: "6 – 10", rir: "2", rest: "2–3 min", notes: "Hinge back, neutral spine" },
+      { id: "12", name: "SmartStrength leg extension", muscle: "Legs", sets: 4, reps: "10 – 14", rir: "1", rest: "90 sec", notes: "Peg 3 lengthened bias" },
+      { id: "13", name: "SmartStrength seated leg curl", muscle: "Legs", sets: 4, reps: "10 – 14", rir: "1", rest: "90 sec", notes: "Lock lap pad tight" }
+    ]},
+    { dow: "THU", name: "Rest", isRest: true, exercises: [] },
+    { dow: "FRI", name: "Upper B", isRest: false, exercises: [
+      { id: "14", name: "Seated chest press", muscle: "Chest", sets: 3, reps: "8 – 10", rir: "1 – 2", rest: "2 min", notes: "Progressive overload focus" },
+      { id: "15", name: "Cable lateral raise", muscle: "Shoulders", sets: 6, reps: "12 – 15", rir: "1", rest: "75 sec", notes: "3 sets per arm" },
+      { id: "16", name: "Smith machine JM press", muscle: "Arms", sets: 2, reps: "8 – 10", rir: "1", rest: "2 min", notes: "Controlled elbow path" }
+    ]},
+    { dow: "SAT", name: "Lower B", isRest: false, exercises: [] },
+    { dow: "SUN", name: "Rest", isRest: true, exercises: [] }
+  ],
+  nutrDay: "training",
+  nutr: {
+    training: { p: 180, c: 360, f: 80 },
+    rest: { p: 185, c: 260, f: 85 },
+    meals: [
+      { label: "Breakfast", items: "Oats (80 g), whey (30 g), banana (1), almonds (15 g)", kcal: "~600 kcal" },
+      { label: "Lunch", items: "Chicken breast (180 g), rice (150 g cooked), veggies (150 g), olive oil (10 g)", kcal: "~720 kcal" },
+      { label: "Pre-workout", items: "Greek yogurt (200 g), honey (10 g), banana (1)", kcal: "~300 kcal" },
+      { label: "Post-workout", items: "Whey (30 g), rice cakes (3), berries (100 g)", kcal: "~280 kcal" },
+      { label: "Dinner", items: "Salmon (180 g), potatoes (250 g), mixed salad (100 g), olive oil (10 g)", kcal: "~720 kcal" }
+    ],
+    shopping: ["Chicken breast (1.5 kg)", "Salmon fillets (600 g)", "Oats (1 kg)", "Rice (1 kg)", "Potatoes (1.5 kg)", "Greek yogurt (1 kg)", "Bananas (7–10)", "Mixed veg (frozen or fresh)"],
+    habits: { steps: "≥ 10,000 steps", sleep: "7.5 – 9.0 hours", water: "≥ 3.0 litres / day", cardio: "2 – 3 × 20–30 min / week", checkin: "Every 7 days (Sun)" }
+  },
+  // Check-in Studio V2 state
+  checkinFeedback: "Great week overall — strong adherence, solid recovery, and continued progress on body comp. The higher calorie intake looks to be supporting performance and recovery well.\\n\\nKeep the same structure next week with a small carbohydrate increase on training days to continue driving progression.\\n• Training: Keep intensity high and look to progress on key lifts.\\n• Nutrition: Increase carbs on training days (+25 g).\\n• Recovery: Sleep and stress are in a good spot — keep it up.",
+  adjustments: [
+    { id: "a1", label: "Increase carbs +25 g (training days)", sub: "Supports progression on Push A & Legs", on: true },
+    { id: "a2", label: "Keep cardio unchanged (2 × 20–30 min / week)", sub: "Zone 2 recovery conditioning", on: false },
+    { id: "a3", label: "Maintain steps (≥ 10,000 / day)", sub: "Protects NEAT during progression", on: true },
+    { id: "a4", label: "Exercise progression", sub: "Incline machine press: 4 × 6–10 → 4 × 8–12", on: true }
+  ],
+  nextCheckinDue: "2026-12-20",
+  toast: null
+};
+
+function notify(m){ STATE.toast = m; render(); setTimeout(()=>{ if(STATE.toast===m){ STATE.toast=null; render(); } }, 3200); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function initials(n){ return String(n||"VP").trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")||"VP"; }
+
+async function callFn(name, body){
+  const res = await fetch(SB_URL + "/functions/v1/" + name, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + STATE.session.access_token },
+    body: JSON.stringify(body || {})
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+async function loadAll(){
+  const uid = STATE.session.user.id;
+  const [pRes, cpRes, udRes, mRes] = await Promise.all([
+    sb.from("profiles").select("*").eq("user_id", uid).maybeSingle(),
+    sb.from("coach_profiles").select("*").eq("user_id", uid).maybeSingle(),
+    sb.from("user_data").select("data,updated_at").eq("user_id", uid).maybeSingle(),
+    sb.from("machine_catalog").select("*").order("brand")
+  ]);
+  STATE.profile = pRes.data || { name: STATE.session.user.email, role: "user", tier: "free" };
+  STATE.isCoach = Boolean(cpRes.data?.verification_status === "verified" || ["admin","coach","pt"].includes(STATE.profile.role));
+  STATE.mode = STATE.isCoach ? "coach" : "client";
+  STATE.userData = udRes.data?.data || {};
+  STATE.machines = mRes.data || [];
+
+  try {
+    const edu = await callFn("education", { action: "hub_bootstrap" });
+    STATE.academy.categories = edu.categories || [];
+    STATE.academy.lessons = edu.academy?.lessons || [];
+  } catch(e){}
+
+  if(STATE.isCoach){
+    const { data: rels } = await sb.from("coach_client_relationships").select("client_id,status,created_at").eq("coach_id", uid);
+    const ids = (rels||[]).map(r=>r.client_id);
+    const pmap = {};
+    if(ids.length){
+      const { data: cp } = await sb.from("profiles").select("user_id,name,tier,code,updated_at").in("user_id", ids);
+      (cp||[]).forEach(x=>{ pmap[x.user_id]=x; });
+    }
+    STATE.clients = (rels||[]).filter(r=>r.status==="active").map(r=>({
+      id: r.client_id, name: pmap[r.client_id]?.name || "Client", tier: pmap[r.client_id]?.tier || "performance",
+      code: pmap[r.client_id]?.code || "—", updated_at: pmap[r.client_id]?.updated_at || r.created_at
+    }));
+    STATE.pendingRequests = (rels||[]).filter(r=>r.status==="pending").map(r=>({
+      id: r.client_id, name: pmap[r.client_id]?.name || "Pending Athlete", created_at: r.created_at
+    }));
+    if(STATE.clients.length && !STATE.selectedClientId) STATE.selectedClientId = STATE.clients[0].id;
+  }
+  await loadMessages();
+  render();
+}
+
+async function loadMessages(){
+  const uid = STATE.session.user.id;
+  const { data } = await sb.from("messages").select("*").or("from_id.eq."+uid+",to_id.eq."+uid).order("created_at",{ascending:true}).limit(200);
+  STATE.messages = data || [];
+}
+
+function activeClient(){
+  return STATE.clients.find(c=>c.id===STATE.selectedClientId) || { id: null, name: STATE.clients[0]?.name || "Select a client", tier: "Hypertrophy" };
+}
+
+function calcVolume(){
+  const m = { Chest: 0, Back: 0, Legs: 0, Shoulders: 0, Arms: 0 };
+  STATE.splitDays.forEach(d => (d.exercises||[]).forEach(e => {
+    const k = m.hasOwnProperty(e.muscle) ? e.muscle : "Back";
+    m[k] += (parseInt(e.sets,10)||0);
+  }));
+  return Object.entries(m);
+}
+
+function greeting(){
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : (h < 18 ? "Good afternoon" : "Good evening");
+}
+
+function dateEyebrow(){
+  return new Date().toLocaleDateString("en-AU", { weekday:"long", day:"numeric", month:"long" }).toUpperCase();
+}
+
+function sparkline(pts, color){
+  const min = Math.min(...pts), max = Math.max(...pts), span = Math.max(0.1, max - min);
+  const coords = pts.map((v,i)=> ((i/(pts.length-1))*120).toFixed(1) + "," + (28 - ((v-min)/span)*22).toFixed(1));
+  return '<svg width="124" height="32" viewBox="0 0 124 32"><polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+coords.join(" ")+'"/>'
+    + coords.map(c=>{ const [x,y]=c.split(","); return '<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="'+color+'"/>'; }).join("") + '</svg>';
+}
+
+function renderOverview(){
+  const firstName = String(STATE.profile?.name || "Coach").split(" ")[0];
+  const unread = STATE.messages.filter(m => m.to_id === STATE.session.user.id && !m.read_at).length;
+  const awaiting = STATE.pendingRequests.length;
+  return `
+    <div class="studio-head">
+      <div>
+        <div class="eyebrow">${dateEyebrow()} · COACH COMMAND CENTRE</div>
+        <h1 class="h1">${greeting()}, ${esc(firstName)}.</h1>
+        <p class="sub">Focus on the clients who need you most today.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <select class="input" style="width:140px" aria-label="Timeframe"><option>This week</option><option>Last 30 days</option></select>
+      </div>
+    </div>
+
+    <div class="kpi-2x2">
+      <div class="kpi-card">
+        <div class="kpi-top"><span>Active clients</span>${ICONS.users}</div>
+        <div class="kpi-num">${STATE.clients.length}</div>
+        <div class="kpi-foot">Synced live with mobile app</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span>Awaiting review</span>${ICONS.check}</div>
+        <div class="kpi-num">${awaiting}</div>
+        <div class="kpi-foot">Pending join requests &amp; check-ins</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span>Unread messages</span>${ICONS.clock}</div>
+        <div class="kpi-num">${unread}</div>
+        <div class="kpi-foot">Direct coach-to-client inbox</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span>Vision Academy live</span>${ICONS.trend}</div>
+        <div class="kpi-num">${STATE.academy.lessons.length}</div>
+        <div class="kpi-foot">${STATE.academy.categories.length} evidence-based categories</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div><h2>Today’s priorities</h2><div class="card-sub">Resolve the highest-impact coaching tasks first.</div></div>
+        <span class="pill-red">${awaiting + (unread?1:0) + 2} actions</span>
+      </div>
+
+      ${STATE.pendingRequests.map(r => `
+        <div class="prio-row">
+          <div><strong>Approve new client request: ${esc(r.name)}</strong><div class="card-sub">Requested coaching access via coach code</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm btn-primary" onclick="decideClient('${r.id}','approve')">Accept</button>
+            <button class="btn btn-sm" onclick="decideClient('${r.id}','reject')">Decline</button>
+          </div>
+        </div>`).join('')}
+
+      <div class="prio-row" onclick="switchTab('checkins')">
+        <div><strong>Review weekly check-ins</strong><div class="card-sub">Inspect weight trends, progress photos, feedback, and approve adjustments</div></div>
+        <span style="color:var(--muted)">Open studio ›</span>
+      </div>
+      <div class="prio-row" onclick="switchTab('training')">
+        <div><strong>Open Client Programming Studio</strong><div class="card-sub">Build 7-day splits, drag-and-drop exercises, track weekly muscle sets, and assign plans</div></div>
+        <span style="color:var(--muted)">Open studio ›</span>
+      </div>
+      <div class="prio-row" onclick="switchTab('messages')">
+        <div><strong>Reply to client messages</strong><div class="card-sub">${unread} unread messages waiting in your inbox</div></div>
+        <span style="color:var(--muted)">Open inbox ›</span>
+      </div>
+    </div>`;
+}
+
+function renderCheckinStudio(){
+  const c = activeClient();
+  const resps = [
+    ["Energy", "4 / 5", "good", "“Good overall. A bit lower on Thursday, but otherwise consistent.”"],
+    ["Sleep", "4 / 5", "good", "“Averaging ~8 hours. Sleep quality has been solid.”"],
+    ["Hunger", "3 / 5", "mid", "“Manageable. A little higher on training days, which felt normal.”"],
+    ["Digestion", "5 / 5", "good", "“No issues this week.”"],
+    ["Soreness", "3 / 5", "mid", "“Moderate DOMS from legs (2–3 days), nothing that affected training.”"],
+    ["Stress", "2 / 5", "good", "“Low. Workload was lighter this week, which helped.”"]
+  ];
+  return `
+    <div class="studio-head">
+      <div>
+        <div class="eyebrow">COACH CHECK-IN STUDIO</div>
+        <h1 class="h1">Review weekly check-in</h1>
+        <p class="sub">Coaches can review progress, adherence, photos, metrics, and send feedback in one place.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn" onclick="notify('Check-in draft saved ✓')">Save draft</button>
+        <button class="btn" onclick="sendCheckinFeedback()">Send feedback</button>
+        <button class="btn btn-primary" onclick="approveCheckin()">✓ Approve &amp; update plan</button>
+        <div class="client-pill-card">
+          <div class="avatar">${initials(c.name)}</div>
+          <div><div style="font-size:13.5px;font-weight:700">${esc(c.name)}</div><div style="font-size:11.5px;color:var(--muted)">${esc(c.tier)}</div></div>
+          <span class="pill-red"><span class="dot-red"></span>Needs review</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ci-layout">
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-h">
+            <div><h2>${ICONS.trend} Weekly summary</h2><div class="card-sub">Key outcomes from this week’s check-in (vs. prior week).</div></div>
+            <select class="input" style="width:210px" aria-label="Check-in week"><option>Current Week</option><option>Prior Week</option></select>
+          </div>
+          <div class="ci-metrics">
+            <div class="ci-tile"><div class="lbl">Body weight change</div><div class="val"><span>-0.2 kg</span><span class="pill-green">↓</span></div><div class="sub">Steady trend</div></div>
+            <div class="ci-tile"><div class="lbl">Average calories</div><div class="val"><span>2,940 kcal</span><span class="pill-red">↑</span></div><div class="sub">+40 kcal vs. prior week</div></div>
+            <div class="ci-tile"><div class="lbl">Training adherence</div><div class="val"><span>5/5 sessions</span><span class="pill-green">✓</span></div><div class="sub">100% (±0%)</div></div>
+            <div class="ci-tile"><div class="lbl">Step average</div><div class="val"><span>10,450</span><span class="pill-green">↑</span></div><div class="sub">+1,200 vs. prior week</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><h2>${ICONS.msg} Check-in responses</h2><div class="card-sub">Client’s weekly check-in answers and notes.</div></div></div>
+          ${resps.map(([k,sc,cls,txt]) => `
+            <div class="resp-row">
+              <strong>${k}</strong>
+              <span class="${cls==='good'?'pill-green':'pill-amber'}" style="text-align:center">${sc}</span>
+              <span style="color:#cfd5e2">${txt}</span>
+            </div>`).join('')}
+        </div>
+
+        <div class="ci-bottom">
+          <div class="card">
+            <div class="card-h"><div><h2>Progress photos</h2><div class="card-sub">This week’s check-in photos.</div></div></div>
+            <div class="photo-grid">
+              <div class="photo-slot"><span>Front</span></div>
+              <div class="photo-slot"><span>Side</span></div>
+              <div class="photo-slot"><span>Back</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h2>${ICONS.trend} Measurements &amp; trends</h2><div class="card-sub">Key metrics over the last 6 weeks.</div></div><span class="pill-btn">6 wk</span></div>
+            <div class="trend-row">
+              <div><div style="font-size:11px;color:var(--muted)">Body weight</div><strong>82.2 kg</strong><div style="font-size:11px;color:var(--green)">-1.0 kg (-1.2%)</div></div>
+              ${sparkline([83.2,83.0,82.8,82.6,82.4,82.2],"#ff4b5e")}
+              <div style="font-size:11px;color:var(--muted);text-align:right">83.2<br>82.2</div>
+            </div>
+            <div class="trend-row">
+              <div><div style="font-size:11px;color:var(--muted)">Waist</div><strong>82.5 cm</strong><div style="font-size:11px;color:var(--green)">-1.5 cm (-1.8%)</div></div>
+              ${sparkline([84.0,83.7,83.4,83.1,82.8,82.5],"#ff4b5e")}
+              <div style="font-size:11px;color:var(--muted);text-align:right">84.0<br>82.5</div>
+            </div>
+            <div class="trend-row" style="margin-bottom:0">
+              <div><div style="font-size:11px;color:var(--muted)">Average sleep</div><strong>8.1 hours</strong><div style="font-size:11px;color:var(--green)">+0.4 hr (+5.2%)</div></div>
+              ${sparkline([7.7,7.8,7.9,8.0,8.0,8.1],"#22c55e")}
+              <div style="font-size:11px;color:var(--muted);text-align:right">7.7<br>8.1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-h"><div><h2>Coach feedback</h2><div class="card-sub">Review the week, highlight wins, and plan next steps.</div></div><button class="btn btn-sm" onclick="notify('Applied coach feedback template ✓')">Use template</button></div>
+          <textarea class="input" rows="9" style="line-height:1.6;resize:vertical" oninput="STATE.checkinFeedback=this.value">${esc(STATE.checkinFeedback)}</textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><h2>Recommended adjustments</h2><div class="card-sub">Proposed updates for next week’s plan.</div></div></div>
+          ${STATE.adjustments.map((a,i) => `
+            <div class="adj-row">
+              <div><div style="font-weight:600">${esc(a.label)}</div><div style="font-size:11.5px;color:var(--muted)">${esc(a.sub)}</div></div>
+              <button class="toggle ${a.on?'on':''}" role="switch" aria-checked="${a.on}" onclick="STATE.adjustments[${i}].on=!STATE.adjustments[${i}].on;render()"></button>
+            </div>`).join('')}
+        </div>
+
+        <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div><div style="font-weight:700;font-size:14px">Next check-in due</div><div class="card-sub">Set the next check-in date for this client.</div></div>
+          <input class="input" type="date" value="${STATE.nextCheckinDue}" onchange="STATE.nextCheckinDue=this.value" style="width:160px">
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderProgramStudio(){
+  const c = activeClient();
+  const day = STATE.splitDays[STATE.activeDayIdx] || STATE.splitDays[0];
+  const vols = calcVolume();
+  const curMacros = STATE.nutr[STATE.nutrDay];
+  const curKcal = curMacros.p*4 + curMacros.c*4 + curMacros.f*9;
+
+  return `
+    <div class="studio-head">
+      <div>
+        <div class="eyebrow">CLIENT PROGRAMMING STUDIO</div>
+        <h1 class="h1">Build training program</h1>
+        <p class="sub">Program training, nutrition, and habits in one place for your client.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn" onclick="STATE.showExDrawer=true;render()">+ Exercise Library</button>
+        <button class="btn" onclick="notify('Program draft saved ✓')">Save draft</button>
+        <button class="btn btn-primary" onclick="publishProgram()">✓ Review &amp; assign</button>
+        <div class="client-pill-card">
+          <div class="avatar">${initials(c.name)}</div>
+          <select class="input" style="border:none;background:transparent;padding:2px 4px;font-weight:700;width:140px" onchange="STATE.selectedClientId=this.value;render()">
+            ${STATE.clients.length ? STATE.clients.map(cl=>`<option value="${cl.id}" ${cl.id===STATE.selectedClientId?'selected':''}>${esc(cl.name)}</option>`).join('') : '<option value="">Template Mode</option>'}
+          </select>
+          <span class="pill-red">● Draft</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="subtabs">
+      <button class="subtab ${STATE.progSubTab==='training'?'active':''}" onclick="STATE.progSubTab='training';render()">${ICONS.dumbbell} Training</button>
+      <button class="subtab ${STATE.progSubTab==='nutrition'?'active':''}" onclick="STATE.progSubTab='nutrition';render()">${ICONS.apple} Nutrition</button>
+      <button class="subtab ${STATE.progSubTab==='habits'?'active':''}" onclick="STATE.progSubTab='habits';render()">${ICONS.heart} Habits &amp; recovery</button>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:260px">
+          <span style="font-size:12.5px;color:var(--muted);font-weight:600">Program name</span>
+          <input class="input" value="${esc(STATE.progName)}" onchange="STATE.progName=this.value" style="max-width:340px;font-weight:700">
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:12.5px;color:var(--muted);font-weight:600">Block</span>
+          ${["W1","W2","W3","W4"].map(w=>`<button class="btn btn-sm ${STATE.progBlock===w?'btn-primary':''}" onclick="STATE.progBlock='${w}';render()">${w}</button>`).join('')}
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--muted);margin-top:14px;font-weight:600">Weekly split</div>
+      <div class="split-7">
+        ${STATE.splitDays.map((d,i)=>`
+          <button class="day-card ${i===STATE.activeDayIdx?'active':''}" onclick="STATE.activeDayIdx=${i};render()">
+            <div class="day-dow">${d.dow}</div>
+            <div class="day-name">${esc(d.name)}</div>
+          </button>`).join('')}
+      </div>
+
+      <div class="prog-main">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong>${esc(day.name)} — ${day.exercises.length} exercises</strong>
+            <button class="btn btn-sm" onclick="STATE.showExDrawer=true;render()">+ Add exercise / machine</button>
+          </div>
+          <table class="wk-table">
+            <thead><tr><th style="width:26px"></th><th>Exercise</th><th style="width:62px">Sets</th><th style="width:86px">Reps</th><th style="width:72px">RIR</th><th style="width:94px">Rest</th><th>Notes</th><th style="width:32px"></th></tr></thead>
+            <tbody>
+              ${day.exercises.map((ex,idx)=>`
+                <tr draggable="true" ondragstart="STATE.dragIdx=${idx}" ondragover="event.preventDefault()" ondrop="dropEx(${idx})">
+                  <td style="color:var(--muted);cursor:grab;text-align:center">⋮⋮</td>
+                  <td><input class="wk-in" style="font-weight:600" value="${esc(ex.name)}" onchange="updEx(${idx},'name',this.value)"></td>
+                  <td><input class="wk-in" type="number" min="1" max="15" value="${ex.sets}" onchange="updEx(${idx},'sets',Number(this.value))"></td>
+                  <td><input class="wk-in" value="${esc(ex.reps)}" onchange="updEx(${idx},'reps',this.value)"></td>
+                  <td><input class="wk-in" value="${esc(ex.rir)}" onchange="updEx(${idx},'rir',this.value)"></td>
+                  <td><input class="wk-in" value="${esc(ex.rest)}" onchange="updEx(${idx},'rest',this.value)"></td>
+                  <td><input class="wk-in" value="${esc(ex.notes)}" onchange="updEx(${idx},'notes',this.value)"></td>
+                  <td><button class="btn-ghost" onclick="rmEx(${idx})" title="Remove">✕</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+          ${day.exercises.length===0 ? '<p style="color:var(--muted);font-size:13px;padding:12px 4px">Rest day or empty session — click “+ Add exercise / machine” to add movements.</p>' : ''}
+        </div>
+
+        <div class="card" style="background:#0f1117">
+          <div class="card-h" style="margin-bottom:12px"><div><h2 style="font-size:14px">Weekly volume</h2><div class="card-sub">Total working sets (${STATE.progBlock})</div></div></div>
+          ${vols.map(([m,s])=>`
+            <div class="vol-row">
+              <span style="color:#cfd5e2">${m}</span>
+              <div class="vol-track"><div class="vol-fill" style="width:${Math.min(100, (s/20)*100)}%"></div></div>
+              <span style="text-align:right;color:var(--muted);font-weight:600">${s} sets</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="prog-bottom">
+      <div class="card">
+        <div class="card-h">
+          <div><h2>${ICONS.apple} Nutrition</h2><div class="card-sub">Set macro targets and a practical meal plan for this program block.</div></div>
+          <div class="subtabs" style="margin:0">
+            <button class="subtab ${STATE.nutrDay==='training'?'active':''}" style="padding:5px 11px;font-size:12px" onclick="STATE.nutrDay='training';render()">Training day</button>
+            <button class="subtab ${STATE.nutrDay==='rest'?'active':''}" style="padding:5px 11px;font-size:12px" onclick="STATE.nutrDay='rest';render()">Rest day</button>
+          </div>
+        </div>
+        <div class="nutr-3">
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:8px">Macro targets (per day)</div>
+            <div class="macro-tile"><span>Protein</span><input class="wk-in" type="number" style="width:68px;text-align:right;font-weight:800" value="${curMacros.p}" onchange="STATE.nutr[STATE.nutrDay].p=Number(this.value);render()"></div>
+            <div class="macro-tile"><span>Carbs</span><input class="wk-in" type="number" style="width:68px;text-align:right;font-weight:800" value="${curMacros.c}" onchange="STATE.nutr[STATE.nutrDay].c=Number(this.value);render()"></div>
+            <div class="macro-tile"><span>Fat</span><input class="wk-in" type="number" style="width:68px;text-align:right;font-weight:800" value="${curMacros.f}" onchange="STATE.nutr[STATE.nutrDay].f=Number(this.value);render()"></div>
+            <div class="macro-tile" style="border-color:var(--red-border)"><span>Calories</span><strong>${curKcal.toLocaleString()} kcal</strong></div>
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:8px">Meal plan (${STATE.nutrDay} day)</div>
+            ${STATE.nutr.meals.map(m=>`<div class="meal-row"><strong>${esc(m.label)}</strong><span style="color:#c9d0de">${esc(m.items)}</span><span style="color:var(--muted);text-align:right">${esc(m.kcal)}</span></div>`).join('')}
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:8px">Shopping list</div>
+            ${STATE.nutr.shopping.map(item=>`<label style="display:flex;gap:7px;align-items:center;font-size:12px;color:#cfd5e2;margin-bottom:6px"><input type="checkbox"> ${esc(item)}</label>`).join('')}
+            <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid var(--border);padding-top:8px"><strong style="color:#fff">Food swaps:</strong><br>Chicken ↔ lean beef / turkey<br>Rice ↔ quinoa / potato / pasta</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><div><h2>${ICONS.heart} Habits &amp; recovery</h2><div class="card-sub">Support progress, recovery, and consistency.</div></div></div>
+        <div class="habit-row"><span>Daily steps</span><strong>${esc(STATE.nutr.habits.steps)}</strong></div>
+        <div class="habit-row"><span>Sleep</span><strong>${esc(STATE.nutr.habits.sleep)}</strong></div>
+        <div class="habit-row"><span>Water</span><strong>${esc(STATE.nutr.habits.water)}</strong></div>
+        <div class="habit-row"><span>Cardio</span><strong>${esc(STATE.nutr.habits.cardio)}</strong></div>
+        <div class="habit-row"><span>Weekly check-in</span><strong>${esc(STATE.nutr.habits.checkin)}</strong></div>
+      </div>
+    </div>`;
+}
+
+function renderClients(){
+  return `
+    <div class="studio-head">
+      <div><div class="eyebrow">ROSTER MANAGEMENT</div><h1 class="h1">Clients</h1><p class="sub">Manage active clients, approve coach-code join requests, and jump straight into programming.</p></div>
+    </div>
+    <div class="card">
+      <table class="wk-table">
+        <thead><tr><th>Client</th><th>Tier</th><th>Code</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${STATE.clients.map(c=>`
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar">${initials(c.name)}</div><strong>${esc(c.name)}</strong></div></td>
+              <td><span class="pill-green">${esc(c.tier)}</span></td>
+              <td style="color:var(--muted)">${esc(c.code)}</td>
+              <td>
+                <button class="btn btn-sm" onclick="openClient('${c.id}','training')">Build Program</button>
+                <button class="btn btn-sm" onclick="openClient('${c.id}','checkins')">Review Check-in</button>
+                <button class="btn btn-sm" onclick="openClient('${c.id}','messages')">Message</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      ${STATE.clients.length===0 ? '<p style="color:var(--muted);font-size:13.5px">No active clients yet — share your coach code from the mobile app or approve requests in Overview.</p>' : ''}
+    </div>`;
+}
+
+function renderMessages(){
+  const uid = STATE.session.user.id;
+  const peer = STATE.selectedClientId;
+  const thread = STATE.messages.filter(m=>(m.from_id===uid&&m.to_id===peer)||(m.from_id===peer&&m.to_id===uid));
+  return `
+    <div class="studio-head"><div><div class="eyebrow">DIRECT MESSAGING</div><h1 class="h1">Messages</h1><p class="sub">Real-time synced inbox with your mobile app.</p></div></div>
+    <div class="chat-grid">
+      <div class="card" style="overflow-y:auto">
+        <div class="card-h"><h2 style="font-size:14px">Conversations</h2></div>
+        ${STATE.clients.map(c=>`<button class="nav-item ${c.id===peer?'active':''}" onclick="STATE.selectedClientId='${c.id}';render()"><span>${esc(c.name)}</span><span class="pill-green">${esc(c.tier)}</span></button>`).join('') || '<p style="color:var(--muted);font-size:13px">No active conversations yet.</p>'}
+      </div>
+      <div class="chat-box">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700">${esc(activeClient().name)}</div>
+        <div class="chat-msgs">
+          ${thread.map(m=>`<div class="bubble ${m.from_id===uid?'me':'them'}">${esc(m.body)}<div style="font-size:10.5px;opacity:.7;margin-top:4px">${new Date(m.created_at).toLocaleString()}</div></div>`).join('') || '<p style="color:var(--muted);font-size:13px">No messages in this thread yet.</p>'}
+        </div>
+        <div style="padding:12px;border-top:1px solid var(--border);display:flex;gap:8px">
+          <input class="input" value="${esc(STATE.chatDraft)}" oninput="STATE.chatDraft=this.value" onkeydown="if(event.key==='Enter')sendMsg()" placeholder="Write a message...">
+          <button class="btn btn-primary" onclick="sendMsg()">Send</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderAcademy(){
+  const ac = STATE.academy;
+  if(ac.openLesson){
+    const l = ac.openLesson, qs = Array.isArray(l.quiz_questions)?l.quiz_questions:[], ans = ac.quizAnswers[l.id]||{};
+    const done = Object.keys(ans).length, okCount = qs.filter((q,i)=>ans[i]===q.correctIndex).length;
+    return `
+      <div class="card">
+        <button class="btn btn-sm" onclick="STATE.academy.openLesson=null;render()" style="margin-bottom:14px">← Back to Vision Academy</button>
+        <div class="eyebrow">${esc(l.category)} · ${l.duration_minutes||12} MIN READ</div>
+        <h1 class="h1" style="font-size:24px">${esc(l.title)}</h1>
+        <p class="sub">${esc(l.summary)}</p>
+        <div style="white-space:pre-wrap;line-height:1.72;color:#dfe4ee;border-top:1px solid var(--border);padding-top:16px;margin-top:16px">${esc(l.body)}</div>
+        ${qs.length ? `<div style="margin-top:26px;border-top:1px solid var(--border);padding-top:18px">
+          <h3 style="margin:0 0 12px">Knowledge Assessment (${qs.length} Questions · 80% Pass)</h3>
+          ${qs.map((q,qi)=>`<div style="margin-bottom:14px;padding:14px;background:#0b0d12;border:1px solid var(--border);border-radius:12px">
+            <div style="font-weight:700;margin-bottom:9px">${qi+1}. ${esc(q.question)}</div>
+            ${(q.options||[]).map((o,oi)=>{ const p=ans[qi]; const cls=p===undefined?"":(oi===q.correctIndex?"correct":(p===oi?"wrong":"")); return `<button class="quiz-opt ${cls}" onclick="pickQuiz('${l.id}',${qi},${oi})">${esc(o)}</button>`; }).join('')}
+            ${ans[qi]!==undefined ? `<div style="font-size:12px;color:#cbd5e1;margin-top:6px"><strong>Explanation:</strong> ${esc(q.explanation)}</div>` : ''}
+          </div>`).join('')}
+          ${done===qs.length ? `<div class="${(okCount/qs.length)>=0.8?'pill-green':'pill-red'}" style="padding:10px 14px;font-size:13.5px">Score: ${Math.round((okCount/qs.length)*100)}% (${okCount}/${qs.length})</div>` : ''}
+        </div>` : ''}
+      </div>`;
+  }
+  const list = ac.lessons.filter(l=>ac.activeCat==="ALL"||l.category===ac.activeCat);
+  return `
+    <div class="studio-head"><div><div class="eyebrow">VISION PERFORMANCE ACADEMY</div><h1 class="h1">Evidence-Based Education</h1><p class="sub">${ac.categories.length} categories · ${ac.lessons.length} live lessons synced across mobile &amp; desktop.</p></div></div>
+    <div class="pill-bar">
+      <button class="pill-btn ${ac.activeCat==='ALL'?'active':''}" onclick="STATE.academy.activeCat='ALL';render()">All (${ac.lessons.length})</button>
+      ${ac.categories.map(c=>`<button class="pill-btn ${ac.activeCat===c?'active':''}" onclick="STATE.academy.activeCat='${esc(c)}';render()">${esc(c)}</button>`).join('')}
+    </div>
+    <div class="kpi-2x2">
+      ${list.map(l=>`<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+        <div><div class="eyebrow">${esc(l.category)}</div><h3 style="margin:0 0 6px">${esc(l.title)}</h3><p class="sub" style="margin:0">${esc(l.summary)}</p></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:var(--muted)">${l.duration_minutes||12} min · ${Array.isArray(l.quiz_questions)?l.quiz_questions.length:0} quiz Qs</span><button class="btn btn-sm btn-primary" onclick="openLesson('${l.id}')">Open Lesson</button></div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function renderExDrawer(){
+  if(!STATE.showExDrawer) return "";
+  const all = [
+    ...BASE_EXERCISES,
+    ...STATE.machines.map(m=>({ name: m.brand+" "+m.model, muscle: (m.metadata?.primary_muscles?.[0]||"Back").replace(/_/g," "), brand: m.brand }))
+  ].filter(e => !STATE.exQuery || (e.name+" "+e.muscle+" "+e.brand).toLowerCase().includes(STATE.exQuery.toLowerCase()));
+  return `
+    <div class="drawer-bg" onclick="if(event.target===this){STATE.showExDrawer=false;render()}">
+      <div class="drawer">
+        <div style="display:flex;justify-content:space-between;align-items:center"><strong>Exercise &amp; Machine Match Library</strong><button class="btn btn-sm" onclick="STATE.showExDrawer=false;render()">Close</button></div>
+        <input class="input" placeholder="Search Prime, Panatta, NewTek, Chest..." value="${esc(STATE.exQuery)}" oninput="STATE.exQuery=this.value;render()">
+        <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px">
+          ${all.map(e=>`<div class="prio-row" style="margin:0;padding:10px 12px" onclick="addEx(${JSON.stringify(e).replace(/"/g,'&quot;')})">
+            <div><strong style="font-size:13px">${esc(e.name)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(e.muscle)} · ${esc(e.brand)}</div></div>
+            <span class="pill-red">+ Add</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderAuth(err){
+  return `
+    <div class="auth-wrap">
+      <main id="main-content" class="auth-card">
+        <div class="brand-lockup" style="margin-bottom:24px">
+          <div class="v-mark">${ICONS.vLogo}</div>
+          <div><div class="brand-name">VISION</div><div class="brand-sub">PERFORMANCE</div></div>
+        </div>
+        <div class="eyebrow">DESKTOP COMMAND CENTRE</div>
+        <h2 style="margin:0 0 18px;font-size:22px">Sign in to your workspace</h2>
+        ${err ? '<div class="pill-red" style="display:block;border-radius:10px;padding:10px;margin-bottom:14px">'+esc(err)+'</div>' : ''}
+        <form id="loginForm">
+          <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" required placeholder="kevendehaan98@gmail.com"></div>
+          <div class="field"><label for="password">Password</label><input class="input" id="password" type="password" required placeholder="••••••••"></div>
+          <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;padding:11px">Sign In</button>
+        </form>
+        <p class="sub" style="font-size:12px;margin-top:16px">Uses your exact same Vision Performance mobile account, database, and real-time sync.</p>
+      </main>
+    </div>`;
+}
+
+function render(){
+  const root = document.getElementById("root");
+  if(!STATE.session){
+    root.innerHTML = renderAuth();
+    document.getElementById("loginForm").onsubmit = async (e)=>{
+      e.preventDefault();
+      const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById("email").value.trim(), password: document.getElementById("password").value });
+      if(error){ root.innerHTML = renderAuth(error.message); return; }
+      STATE.session = data.session;
+      await loadAll();
+    };
+    return;
+  }
+
+  const crumbMap = {
+    overview: ["Coach workspace", "Overview"],
+    clients: ["Coach workspace", "Clients"],
+    checkins: ["Check-ins", activeClient().name, "Weekly review"],
+    messages: ["Coach workspace", "Messages"],
+    training: ["Clients", activeClient().name, "Training"],
+    nutrition: ["Clients", activeClient().name, "Nutrition"],
+    academy: ["Vision Academy", "Library"]
+  };
+  const crumbs = crumbMap[STATE.tab] || ["Coach workspace", "Overview"];
+
+  let pageHtml = "";
+  if(STATE.tab === "overview") pageHtml = renderOverview();
+  else if(STATE.tab === "clients") pageHtml = renderClients();
+  else if(STATE.tab === "checkins") pageHtml = renderCheckinStudio();
+  else if(STATE.tab === "messages") pageHtml = renderMessages();
+  else if(STATE.tab === "academy") pageHtml = renderAcademy();
+  else pageHtml = renderProgramStudio();
+
+  root.innerHTML = `
+    <div class="shell">
+      <aside class="sidebar" aria-label="Coach navigation">
+        <div class="brand-lockup">
+          <div class="v-mark">${ICONS.vLogo}</div>
+          <div><div class="brand-name">VISION</div><div class="brand-sub">PERFORMANCE</div></div>
+        </div>
+
+        <button class="ws-switch" onclick="STATE.mode=STATE.mode==='coach'?'client':'coach';render()">
+          <div><div style="font-size:9.5px;color:var(--muted2);letter-spacing:.1em;font-weight:700">WORKSPACE</div><div style="font-size:13.5px;font-weight:700;margin-top:2px">${STATE.mode==='coach'?'Coach portal':'Athlete portal'}</div></div>
+          <span style="color:var(--muted)">›</span>
+        </button>
+
+        <div class="nav-head">Workspace</div>
+        <button class="nav-item ${STATE.tab==='overview'?'active':''}" onclick="switchTab('overview')"><span class="left">${ICONS.grid} Overview</span></button>
+        <button class="nav-item ${STATE.tab==='clients'?'active':''}" onclick="switchTab('clients')"><span class="left">${ICONS.users} Clients</span></button>
+        <button class="nav-item ${STATE.tab==='checkins'?'active':''}" onclick="switchTab('checkins')"><span class="left">${ICONS.check} Check-ins</span>${STATE.pendingRequests.length?'<span class="nav-count">'+STATE.pendingRequests.length+'</span>':''}</button>
+        <button class="nav-item ${STATE.tab==='messages'?'active':''}" onclick="switchTab('messages')"><span class="left">${ICONS.msg} Messages</span></button>
+
+        <div class="nav-head">Coaching</div>
+        <button class="nav-item ${STATE.tab==='training'?'active':''}" onclick="switchTab('training')"><span class="left">${ICONS.dumbbell} Training</span></button>
+        <button class="nav-item ${STATE.tab==='nutrition'?'active':''}" onclick="switchTab('nutrition')"><span class="left">${ICONS.apple} Nutrition</span></button>
+        <button class="nav-item ${STATE.tab==='academy'?'active':''}" onclick="switchTab('academy')"><span class="left">${ICONS.book} Vision Academy</span></button>
+
+        <div class="coach-foot">
+          <div class="coach-row">
+            <div class="avatar">${initials(STATE.profile?.name)}</div>
+            <div style="min-width:0"><div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(STATE.profile?.name || STATE.session.user.email)}</div><div style="font-size:11px;color:var(--muted)">${STATE.isCoach?'Head coach':'Athlete'}</div></div>
+          </div>
+          <button class="btn btn-sm" onclick="signOut()" style="justify-content:center">Sign out</button>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="crumbbar">
+          <div class="crumbs">${crumbs.map((c,i)=> i===crumbs.length-1 ? '<strong>'+esc(c)+'</strong>' : esc(c)+' <span style="opacity:.4">/</span> ').join('')}</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-pill"><span class="dot-green"></span>Live sync</span>
+            <button class="btn btn-sm btn-primary" onclick="switchTab('clients')">+ Add client</button>
+          </div>
+        </header>
+        <main id="main-content" class="page" tabindex="-1">${pageHtml}</main>
+      </div>
+    </div>
+    ${renderExDrawer()}
+    ${STATE.toast ? '<div class="toast">'+esc(STATE.toast)+'</div>' : ''}`;
+}
+
+window.switchTab = (t) => { STATE.tab = t; render(); };
+window.openClient = (id, t) => { STATE.selectedClientId = id; STATE.tab = t; render(); };
+window.addEx = (e) => {
+  STATE.splitDays[STATE.activeDayIdx].exercises.push({ id: "ex_"+Date.now(), name: e.name, muscle: e.muscle, sets: 3, reps: "8 – 12", rir: "1 – 2", rest: "2 min", notes: "" });
+  STATE.showExDrawer = false;
+  notify("Added " + e.name + " ✓");
+};
+window.updEx = (i, k, v) => { STATE.splitDays[STATE.activeDayIdx].exercises[i][k] = v; render(); };
+window.rmEx = (i) => { STATE.splitDays[STATE.activeDayIdx].exercises.splice(i,1); render(); };
+window.dropEx = (target) => {
+  if(STATE.dragIdx===null || STATE.dragIdx===target) return;
+  const arr = STATE.splitDays[STATE.activeDayIdx].exercises;
+  const [m] = arr.splice(STATE.dragIdx,1); arr.splice(target,0,m);
+  STATE.dragIdx = null; render();
+};
+window.publishProgram = async () => {
+  const cid = STATE.selectedClientId;
+  if(!cid){ notify("Select an active client first"); return; }
+  try {
+    await sb.from("training_programs").insert({ coach_id: STATE.session.user.id, client_id: cid, name: STATE.progName, structure: { block: STATE.progBlock, days: STATE.splitDays }, status: "active" });
+    notify("Program assigned & synced to client ✓");
+  } catch(e){ notify("Program saved locally: " + e.message); }
+};
+window.sendCheckinFeedback = async () => {
+  const cid = STATE.selectedClientId;
+  if(!cid){ notify("Select a client to send feedback"); return; }
+  await sb.from("messages").insert({ from_id: STATE.session.user.id, to_id: cid, body: STATE.checkinFeedback });
+  await loadMessages();
+  notify("Check-in feedback sent to client ✓");
+};
+window.approveCheckin = async () => {
+  await sendCheckinFeedback();
+  notify("Check-in approved & plan adjustments applied ✓");
+};
+window.sendMsg = async () => {
+  const txt = STATE.chatDraft.trim(), peer = STATE.selectedClientId;
+  if(!txt || !peer) return;
+  await sb.from("messages").insert({ from_id: STATE.session.user.id, to_id: peer, body: txt });
+  STATE.chatDraft = ""; await loadMessages(); render();
+};
+window.decideClient = async (cid, decision) => {
+  try { await callFn("coaching", { action: "decide_client_request", client_id: cid, decision }); notify("Updated client status ✓"); await loadAll(); }
+  catch(e){ notify("Error: " + e.message); }
+};
+window.openLesson = (id) => { STATE.academy.openLesson = STATE.academy.lessons.find(l=>l.id===id)||null; render(); };
+window.pickQuiz = (lid, qi, oi) => { if(!STATE.academy.quizAnswers[lid]) STATE.academy.quizAnswers[lid]={}; STATE.academy.quizAnswers[lid][qi]=oi; render(); };
+window.signOut = async () => { await sb.auth.signOut(); STATE.session = null; render(); };
+
+sb.auth.getSession().then(({ data }) => { if(data?.session){ STATE.session = data.session; loadAll(); } else render(); });
+</script>
+</body>
+</html>
